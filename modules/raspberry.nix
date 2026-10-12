@@ -26,11 +26,13 @@
   };
 
   hardware.raspberry-pi.configtxt.settings.all = {
+    camera_auto_detect = false;
+    display_auto_detect = false;
     enable_uart = true;
     enable_tvout = true;
-    dtoverlay = [
-      "disable-bt"
-      "vc4-kms-v3d,composite"
-    ];
   };
+  hardware.raspberry-pi.configtxt.deviceTreeOverlays.all = [
+    { disable-bt = {}; }
+    { vc4-kms-v3d = { composite = true; }; }
+  ];
 }
