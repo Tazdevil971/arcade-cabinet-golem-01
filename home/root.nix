@@ -17,6 +17,12 @@
     enable = true;
     enableDefaultConfig = false;
     settings = {
+      "Host starship.local" = {
+        IdentitiesOnly = true;
+        Port = 22;
+        User = "davide";
+        IdentityFile = "/root/.ssh/starship";
+      };
       "Host git.tazdevil971.dedyn.io" = {
         IdentitiesOnly = true;
         Port = 22;

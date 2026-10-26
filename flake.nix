@@ -16,7 +16,7 @@
       ...
     }:
     {
-      nixosConfigurations.glm-01 = nixpkgs.lib.nixosSystem {
+      nixosConfigurations.golem-01 = nixpkgs.lib.nixosSystem {
         system = "aarch64-linux";
         modules = [
           nixos-hardware.nixosModules.raspberry-pi-4
@@ -24,6 +24,8 @@
           ./modules/networking.nix
           ./modules/raspberry.nix
           ./modules/ssh.nix
+          ./modules/video.nix
+          ./modules/build-machines.nix
           home-manager.nixosModules.home-manager
           {
             home-manager.useGlobalPkgs = true;

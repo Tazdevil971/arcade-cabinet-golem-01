@@ -1,6 +1,7 @@
 { pkgs, lib, ... }:
 {
   hardware.enableRedistributableFirmware = true;
+  hardware.graphics.enable = true;
 
   boot.loader.generic-extlinux-compatible = {
     enable = true;
@@ -14,8 +15,6 @@
   boot.kernelParams = [
     "console=ttyAMA0,115200n8"
     "console=tty0"
-    "video=Composite-1:720x576@50ie" # PAL; use 720x480@60ie for NTSC
-    "vc4.tv_norm=PAL"
   ];
   boot.consoleLogLevel = 7;
 
@@ -29,10 +28,18 @@
     camera_auto_detect = false;
     display_auto_detect = false;
     enable_uart = true;
-    enable_tvout = true;
   };
+
   hardware.raspberry-pi.configtxt.deviceTreeOverlays.all = [
-    { disable-bt = {}; }
-    { vc4-kms-v3d = { composite = true; }; }
+    { disable-bt = { }; }
   ];
+
+  nixretro.video = {
+    enable = true;
+    mode = "PAL@720x576@50ie";
+    margin = {
+      left = 24;
+      right = 24;
+    };
+  };
 }

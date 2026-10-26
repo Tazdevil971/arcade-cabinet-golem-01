@@ -9,16 +9,44 @@
   ...
 }:
 
+let
+  pegasusQt = pkgs.libsForQt5.overrideScope (
+    qtFinal: qtPrev: {
+      qtbase = qtPrev.qtbase.overrideAttrs (old: {
+        buildInputs = (old.buildInputs or [ ]) ++ [
+          pkgs.libgbm
+        ];
+
+        configureFlags = (old.configureFlags or [ ]) ++ [
+          "-eglfs"
+          "-kms"
+          "-gbm"
+        ];
+      });
+    }
+  );
+
+  pegasusPegasusQt = pkgs.pegasus-frontend.override {
+    libsForQt5 = pegasusQt;
+  };
+in
 {
   imports = [ ./hardware-configuration.nix ];
 
-  networking.hostName = "glm-01";
+  nix.settings.experimental-features = [
+    "nix-command"
+    "flakes"
+  ];
+
+  qt.enable = true;
+  networking.hostName = "golem-01";
   time.timeZone = "Europe/Rome";
 
   users.users.davide = {
     extraGroups = [
       "wheel"
       "networkmanager"
+      "video"
     ];
     isNormalUser = true;
   };
@@ -29,6 +57,8 @@
     nixfmt-tree
     fatresize
     git
+    pegasusPegasusQt
+    jq
   ];
 
   # This option defines the first version of NixOS you have installed on this particular machine,
