@@ -1,0 +1,49 @@
+/dts-v1/;
+/plugin/;
+
+/ {
+    compatible = "brcm,bcm2711";
+
+    fragment@0 {
+        target = <&i2s>;
+
+        __overlay__ {
+            status = "okay";
+        };
+    };
+
+    fragment@1 {
+        target-path = "/";
+
+        __overlay__ {
+            pcm5102a: pcm5102a-codec {
+                #sound-dai-cells = <0>;
+                compatible = "ti,pcm5102a";
+                status = "okay";
+            };
+
+            sound {
+                compatible = "simple-audio-card";
+                simple-audio-card,name = "PCM5102A";
+
+                /* Standard Philips I2S */
+                simple-audio-card,format = "i2s";
+
+                /* Raspberry Pi supplies BCLK and LRCLK */
+                simple-audio-card,bitclock-master = <&cpu_dai>;
+                simple-audio-card,frame-master = <&cpu_dai>;
+
+                cpu_dai: simple-audio-card,cpu {
+                    sound-dai = <&i2s>;
+
+                    dai-tdm-slot-num = <2>;
+                    dai-tdm-slot-width = <32>;
+                };
+
+                simple-audio-card,codec {
+                    sound-dai = <&pcm5102a>;
+                };
+            };
+        };
+    };
+};

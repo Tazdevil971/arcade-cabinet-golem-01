@@ -8,28 +8,6 @@
   pkgs,
   ...
 }:
-
-let
-  pegasusQt = pkgs.libsForQt5.overrideScope (
-    qtFinal: qtPrev: {
-      qtbase = qtPrev.qtbase.overrideAttrs (old: {
-        buildInputs = (old.buildInputs or [ ]) ++ [
-          pkgs.libgbm
-        ];
-
-        configureFlags = (old.configureFlags or [ ]) ++ [
-          "-eglfs"
-          "-kms"
-          "-gbm"
-        ];
-      });
-    }
-  );
-
-  pegasusPegasusQt = pkgs.pegasus-frontend.override {
-    libsForQt5 = pegasusQt;
-  };
-in
 {
   imports = [ ./hardware-configuration.nix ];
 
@@ -57,7 +35,6 @@ in
     nixfmt-tree
     fatresize
     git
-    pegasusPegasusQt
     jq
   ];
 

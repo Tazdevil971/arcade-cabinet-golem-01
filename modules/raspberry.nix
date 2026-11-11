@@ -36,10 +36,15 @@
 
   nixretro.video = {
     enable = true;
-    mode = "PAL@720x576@50ie";
+    mode = "PAL-288p50";
     margin = {
-      left = 24;
-      right = 24;
+      left = 12;
+      right = 12;
     };
+  };
+
+  nixretro.audio = {
+    enable = true;
+    mode = "I2S-PCM5102A";
   };
 }
