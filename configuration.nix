@@ -25,6 +25,7 @@
       "wheel"
       "networkmanager"
       "video"
+      "audio"
     ];
     isNormalUser = true;
   };
@@ -36,6 +37,7 @@
     fatresize
     git
     jq
+    samba
   ];
 
   # This option defines the first version of NixOS you have installed on this particular machine,

@@ -31,6 +31,7 @@
             ./modules/ssh.nix
             ./modules/video.nix
             ./modules/audio.nix
+            ./modules/share.nix
             ./modules/build-machines.nix
             ./modules/pegasus.nix
             home-manager.nixosModules.home-manager
