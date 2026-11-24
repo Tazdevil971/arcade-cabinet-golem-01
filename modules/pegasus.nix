@@ -27,7 +27,15 @@ let
       })
     ];
   };
-  pegasusKiosk = pkgsKiosk.pegasus-frontend;
+  pegasusKiosk = pkgsKiosk.pegasus-frontend.overrideAttrs (old: {
+    # Replace cmake with qmake, since the patch breaks cmake
+    nativeBuildInputs = (lib.remove pkgsKiosk.cmake old.nativeBuildInputs) ++ [ pkgsKiosk.libsForQt5.qmake ];
+    
+    patches = (old.patches or [ ]) ++ [
+      # The tree already contains a patch to fix the KMS launch
+      "${old.src}/etc/rpi4/kms_launch_fix.diff"
+    ];
+  });
   pegasusKioskWrapper = pkgs.writeShellScriptBin "pegasus-fe-kiosk" (''
     #!/usr/bin/env bash
     QT_QPA_PLATFORM=eglfs \

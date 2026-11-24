@@ -26,6 +26,7 @@
       "networkmanager"
       "video"
       "audio"
+      "input"
     ];
     isNormalUser = true;
   };
@@ -38,6 +39,8 @@
     git
     jq
     samba
+    retroarch-free
+    skyscraper
   ];
 
   # This option defines the first version of NixOS you have installed on this particular machine,

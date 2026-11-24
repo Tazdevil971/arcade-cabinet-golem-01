@@ -36,7 +36,7 @@
 
   nixretro.video = {
     enable = true;
-    mode = "PAL-288p50";
+    mode = "PAL-576i50";
     margin = {
       left = 12;
       right = 12;

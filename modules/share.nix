@@ -48,7 +48,7 @@ in
 
   # Directory permissions
   systemd.tmpfiles.rules = [
-    "d ${gameShare} 0775 gameshare gameshare - -"
+    "d ${gameShare} 0777 gameshare gameshare - -"
   ];
 
   system.activationScripts = {
