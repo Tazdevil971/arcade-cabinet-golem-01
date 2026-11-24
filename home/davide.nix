@@ -1,14 +1,30 @@
 { ... }:
 {
-  home.username = "davide";
-  home.homeDirectory = "/home/davide";
-
   programs.git = {
     enable = true;
     settings = {
       user = {
         name = "Davide Mor";
         email = "tazdevil971@gmail.com";
+      };
+    };
+  };
+
+  programs.ssh = {
+    enable = true;
+    enableDefaultConfig = false;
+    settings = {
+      "Host starship.local" = {
+        IdentitiesOnly = true;
+        Port = 22;
+        User = "davide";
+        IdentityFile = "/root/.ssh/starship";
+      };
+      "Host git.tazdevil971.dedyn.io" = {
+        IdentitiesOnly = true;
+        Port = 22;
+        User = "forgejo";
+        IdentityFile = "/root/.ssh/forgejo";
       };
     };
   };

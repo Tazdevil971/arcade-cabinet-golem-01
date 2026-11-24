@@ -39,7 +39,6 @@
               home-manager.useGlobalPkgs = true;
               home-manager.useUserPackages = true;
               home-manager.users.davide = ./home/davide.nix;
-              home-manager.users.root = ./home/root.nix;
             }
           ];
         };
