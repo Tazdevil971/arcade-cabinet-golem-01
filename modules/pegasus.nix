@@ -1,10 +1,9 @@
 {
-  lib,
   pkgs,
-  system,
-  inputs,
   ...
 }:
 {
-  
+  environment.systemPackages = [
+    pkgs.pegasus-golem
+  ];
 }
