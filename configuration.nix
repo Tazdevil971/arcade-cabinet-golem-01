@@ -40,6 +40,7 @@
     jq
     samba
     retroarch-free
+    retroarch-golem.snes
     skyscraper
   ];
 

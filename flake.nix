@@ -20,6 +20,7 @@
     let
       golem-overlay = final: prev: {
         pegasus-golem = final.callPackage ./pkgs/pegasus.nix {};
+        retroarch-golem = final.callPackage ./pkgs/retroarch.nix {};
       };
     in
     {
@@ -42,7 +43,6 @@
             ./modules/video.nix
             ./modules/audio.nix
             ./modules/share.nix
-            ./modules/build-machines.nix
             ./modules/pegasus.nix
             home-manager.nixosModules.home-manager
             {

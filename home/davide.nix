@@ -24,7 +24,7 @@
         IdentitiesOnly = true;
         Port = 22;
         User = "forgejo";
-        IdentityFile = "/root/.ssh/forgejo";
+        IdentityFile = "~/.ssh/forgejo";
       };
     };
   };

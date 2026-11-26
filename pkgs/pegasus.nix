@@ -74,7 +74,7 @@ let
     QT_QPA_PLATFORM=eglfs \
     QT_QPA_EGLFS_INTEGRATION=eglfs_kms \
     QT_QPA_EGLFS_KMS_ATOMIC=1 \
-    ${lib.getExe pegasus-golem}
+    ${lib.getExe pegasus-golem} "$@"
   '';
 in
 pegasus-golem-launcher

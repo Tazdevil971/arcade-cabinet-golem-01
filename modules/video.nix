@@ -38,6 +38,7 @@ in
         {
           vc4-kms-v3d = {
             composite = true;
+            cma-128 = true;
           };
         }
       ];
