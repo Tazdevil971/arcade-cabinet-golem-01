@@ -19,8 +19,14 @@
     }@inputs:
     let
       golem-overlay = final: prev: {
-        pegasus-golem = final.callPackage ./pkgs/pegasus.nix {};
-        retroarch-golem = final.callPackage ./pkgs/retroarch.nix {};
+        pegasus-golem = final.callPackage ./pkgs/pegasus.nix { };
+        retroarch-golem = final.callPackage ./pkgs/retroarch.nix { };
+
+        # Raspberry Pi kernel with the upstream __u128 tools-header backport
+        # applied; see pkgs/linux-rpi.nix and patches/rpi-u128.patch.
+        linux-rpi-golem = final.callPackage ./pkgs/linux-rpi.nix {
+          nixosHardware = nixos-hardware.outPath;
+        };
       };
     in
     {
@@ -36,6 +42,14 @@
               nixpkgs.overlays = [ golem-overlay ];
             }
             nixos-hardware.nixosModules.raspberry-pi-4
+            # TEMPORARY: rebuild the very kernel nixos-hardware pins (same
+            # version, defconfig and source) with the upstream __u128
+            # tools-header backport, so tools/bpf/resolve_btfids builds against
+            # Nixpkgs' newer arm64 UAPI headers. Delete this once the pinned
+            # kernel includes 10a47fb67340.
+            ({ lib, pkgs, ... }: {
+              boot.kernelPackages = lib.mkForce (pkgs.linuxPackagesFor pkgs.linux-rpi-golem);
+            })
             ./configuration.nix
             ./modules/networking.nix
             ./modules/raspberry.nix
