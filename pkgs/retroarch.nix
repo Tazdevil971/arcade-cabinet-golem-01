@@ -1,13 +1,13 @@
 { pkgs, lib }:
 let
-  mkRetroArchLauncher = name: core: config: 
+  mkRetroArchLauncher = name: core: settings: 
     let
-      configFile = pkgs.writeText "retroarch-${name}.cfg" (
-        lib.concatStringsSep "\n" (lib.mapAttrsToList (n: v: "${n} = \"${v}\"") config)
-      );
+      # This is the only proper way to override the appended setting
+      retroarchWrapper = pkgs.retroarch-bare.wrapper { cores = []; inherit settings; };
+      corePath = "${core}${core.libretroCore}/${core.core}_libretro.so";
     in pkgs.writeShellScriptBin "retroarch-${name}" ''
     #!/usr/bin/env bash
-    exec "${lib.getExe core}" -v --appendconfig="${configFile}" "$1"
+    exec "${lib.getExe retroarchWrapper}" -v --libretro="${corePath}" "$1"
   '';
   commonConfig = {
     input_driver = "null";
