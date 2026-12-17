@@ -44,12 +44,6 @@ in
       ];
       default = i2s-pcm5102a;
     };
-
-    # Limiter ceiling, in dBFS.
-    limit-db = mkOption {
-      type = types.float;
-      default = -12.0;
-    };
   };
 
   config =
@@ -68,11 +62,7 @@ in
           # wireplumber is only WantedBy=pipewire.service, so enable the daemon
           # itself here; wireplumber follows it.
           systemd.user.services = {
-            pipewire = {
-              wantedBy = [ "default.target" ];
-              environment.SPA_PLUGIN_DIR = "${config.services.pipewire.package}/lib/spa-0.2";
-            };
-
+            pipewire.wantedBy = [ "default.target" ];
             pipewire-pulse.wantedBy = [ "default.target" ];
           };
 
@@ -84,85 +74,18 @@ in
 
             socketActivation = false;
 
-            # Install the SWH LADSPA plugin collection. LADSPA_PATH is exported
-            # on the pipewire unit environment by the NixOS module.
-            extraLadspaPackages = [ pkgs.ladspaPlugins ];
-
-            extraConfig.pipewire."20-limited-output" = {
-              "context.spa-libs" = {
-                "^filter\\.graph$" =
-                  "filter-graph/libspa-filter-graph";
-              
-                "^filter\\.graph\\.plugin\\.ladspa$" =
-                  "filter-graph/libspa-filter-graph-plugin-ladspa";
-              };
-
-              "context.modules" = [
+            wireplumber.extraConfig."10-sink-default" = {
+              "monitor.alsa.rules" = [
                 {
-                  name = "libpipewire-module-filter-chain";
-                  args = {
-                    "node.description" = "Limited Output - PCM5102A";
-                    "media.name" = "Limited Output";
-
-                    "filter.graph" = {
-                      nodes = [
-                        {
-                          type = "ladspa";
-                          name = "limiter";
-                          plugin = "fast_lookahead_limiter_1913";
-                          label = "fastLookaheadLimiter";
-
-                          control = {
-                            "Input gain (dB)" = 0.0;
-                            "Limit (dB)" = cfg.limit-db;
-                            "Release time (s)" = 0.25;
-                          };
-                        }
-                      ];
-
-                      # fast_lookahead_limiter_1913 is a stereo plugin: it
-                      # really does expose Input 1/2 and Output 1/2.
-                      inputs = [
-                        "limiter:Input 1"
-                        "limiter:Input 2"
-                      ];
-
-                      outputs = [
-                        "limiter:Output 1"
-                        "limiter:Output 2"
-                      ];
-                    };
-
-                    # Applications connect to this virtual sink. Outranks the
-                    # hardware sinks (priority.session = 1000) so WirePlumber
-                    # picks it as the default sink deterministically instead of
-                    # relying on restored state.
-                    "capture.props" = {
-                      "node.name" = "limited_output";
-                      "node.description" = "Limited Output";
-                      "media.class" = "Audio/Sink";
-                      "audio.channels" = 2;
-                      "audio.position" = [
-                        "FL"
-                        "FR"
-                      ];
-                      "priority.session" = 2000;
-                    };
-
-                    # The processed audio goes to your physical DAC. If that
-                    # node ever disappears, fail loudly rather than falling back
-                    # to some other sink (like the Pi jack).
-                    "playback.props" = {
-                      "node.name" = "limited_output_to_pcm5102a";
-                      "node.passive" = true;
-                      "node.dont-fallback" = true;
-                      "target.object" = output-sink-names.${cfg.mode};
-                      "audio.channels" = 2;
-                      "audio.position" = [
-                        "FL"
-                        "FR"
-                      ];
-                    };
+                  matches = [
+                    {
+                      "node.name" = output-sink-names.${cfg.mode};
+                    }
+                  ];
+          
+                  actions.update-props = {
+                    # Prefer the PCM5102A over other available audio outputs.
+                    "priority.session" = 2000;
                   };
                 }
               ];
