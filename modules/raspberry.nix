@@ -36,15 +36,15 @@
 
   nixretro.video = {
     enable = true;
-    mode = "PAL-576i50";
+    mode = "PAL-288p50";
     margin = {
-      left = 12;
-      right = 12;
+      left = 60;
+      right = 33;
     };
   };
 
   nixretro.audio = {
     enable = true;
-    mode = "I2S-PCM5102A";
+    mode = "balatro";
   };
 }

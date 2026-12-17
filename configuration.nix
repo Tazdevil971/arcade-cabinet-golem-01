@@ -40,7 +40,7 @@
     jq
     samba
     retroarch-free
-    retroarch-golem.snes
+    (pkgs.callPackage ./modules/wrappers/retroarch.nix { }).snes
     skyscraper
   ];
 

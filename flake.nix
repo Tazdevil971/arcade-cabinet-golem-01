@@ -1,8 +1,12 @@
 {
   inputs = {
-    nixpkgs.url = "github:NixOS/nixpkgs/nixos-26.11";
+    # Wait to upgrade, RPI kernel is broken with 26.11 tooling
+    nixpkgs.url = "github:NixOS/nixpkgs/nixos-26.05";
     utils.url = "github:numtide/flake-utils";
-    home-manager.url = "github:nix-community/home-manager/release-26.11";
+    home-manager = {
+      url = "github:nix-community/home-manager/release-26.05";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
     nixos-hardware = {
       url = "github:NixOS/nixos-hardware";
       inputs.nixpkgs.follows = "nixpkgs";
@@ -20,13 +24,6 @@
     let
       golem-overlay = final: prev: {
         pegasus-golem = final.callPackage ./pkgs/pegasus.nix { };
-        retroarch-golem = final.callPackage ./pkgs/retroarch.nix { };
-
-        # Raspberry Pi kernel with the upstream __u128 tools-header backport
-        # applied; see pkgs/linux-rpi.nix and patches/rpi-u128.patch.
-        linux-rpi-golem = final.callPackage ./pkgs/linux-rpi.nix {
-          nixosHardware = nixos-hardware.outPath;
-        };
       };
     in
     {
@@ -42,14 +39,6 @@
               nixpkgs.overlays = [ golem-overlay ];
             }
             nixos-hardware.nixosModules.raspberry-pi-4
-            # TEMPORARY: rebuild the very kernel nixos-hardware pins (same
-            # version, defconfig and source) with the upstream __u128
-            # tools-header backport, so tools/bpf/resolve_btfids builds against
-            # Nixpkgs' newer arm64 UAPI headers. Delete this once the pinned
-            # kernel includes 10a47fb67340.
-            ({ lib, pkgs, ... }: {
-              boot.kernelPackages = lib.mkForce (pkgs.linuxPackagesFor pkgs.linux-rpi-golem);
-            })
             ./configuration.nix
             ./modules/networking.nix
             ./modules/raspberry.nix

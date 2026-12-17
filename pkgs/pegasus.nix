@@ -60,7 +60,7 @@ let
       "INSTALL_ICONDIR=${placeholder "out"}/share/pixmaps"
       "INSTALL_DESKTOPDIR=${placeholder "out"}/share/applications"
     ];
-    
+
     meta = {
       description = "Cross platform, customizable graphical frontend for launching emulators and managing your game collection";
       mainProgram = "pegasus-fe";

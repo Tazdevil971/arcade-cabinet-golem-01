@@ -7,6 +7,7 @@
 with lib;
 let
   i2s-pcm5102a = "I2S-PCM5102A";
+  i2s-pcm5102a-balatro = "balatro";
 
   # Hardware ALSA sink node each mode produces, i.e. what filter-chain's
   # playback stream must be pointed at.
@@ -18,9 +19,14 @@ let
   # Headphones") -- pointing at that one silently sends audio to the jack.
   #
   # Verify on the Pi with: pw-cli ls Node | grep -B8 'media.class = "Audio/Sink"'
-  modeOutputSink = {
-    ${i2s-pcm5102a} = "alsa_output.platform-sound.stereo-fallback";
-  };
+  output-sink-names =
+    let
+      i2s-pcm5102a-output = "alsa_output.platform-sound.stereo-fallback";
+    in
+    {
+      ${i2s-pcm5102a} = i2s-pcm5102a-output;
+      ${i2s-pcm5102a-balatro} = i2s-pcm5102a-output;
+    };
 
   cfg = config.nixretro.audio;
 in
@@ -30,39 +36,19 @@ in
       type = types.bool;
       default = false;
     };
+
     mode = mkOption {
-      type = types.enum [ i2s-pcm5102a ];
+      type = types.enum [
+        i2s-pcm5102a
+        i2s-pcm5102a-balatro
+      ];
       default = i2s-pcm5102a;
     };
 
-    # Virtual sink applications should play into.
-    sinkName = mkOption {
-      type = types.str;
-      default = "limited_output";
-    };
-
-    # Hardware sink the limiter feeds. Set explicitly to override the mode.
-    outputSink = mkOption {
-      type = types.str;
-      default = modeOutputSink.${cfg.mode};
-    };
-
     # Limiter ceiling, in dBFS.
-    limitDb = mkOption {
+    limit-db = mkOption {
       type = types.float;
       default = -12.0;
-    };
-
-    # Make it impossible for audio to leak to the Pi's onboard jack.
-    disablePiJack = mkOption {
-      type = types.bool;
-      default = true;
-    };
-
-    # User whose session runs PipeWire (it runs as user units).
-    user = mkOption {
-      type = types.str;
-      default = "davide";
     };
   };
 
@@ -78,19 +64,23 @@ in
 
           security.rtkit.enable = true;
 
-          # PipeWire and WirePlumber run as *user* units. Without lingering the
-          # whole audio graph dies when the ssh session closes.
-          users.users.${cfg.user}.linger = true;
-
           # socketActivation = false means nothing wants pipewire.socket, and
           # wireplumber is only WantedBy=pipewire.service, so enable the daemon
           # itself here; wireplumber follows it.
-          systemd.user.services.pipewire.wantedBy = [ "default.target" ];
+          systemd.user.services = {
+            pipewire = {
+              wantedBy = [ "default.target" ];
+              environment.SPA_PLUGIN_DIR = "${config.services.pipewire.package}/lib/spa-0.2";
+            };
+
+            pipewire-pulse.wantedBy = [ "default.target" ];
+          };
 
           services.pipewire = {
             enable = true;
             alsa.enable = true;
             alsa.support32Bit = true;
+            pulse.enable = true;
 
             socketActivation = false;
 
@@ -99,6 +89,14 @@ in
             extraLadspaPackages = [ pkgs.ladspaPlugins ];
 
             extraConfig.pipewire."20-limited-output" = {
+              "context.spa-libs" = {
+                "^filter\\.graph$" =
+                  "filter-graph/libspa-filter-graph";
+              
+                "^filter\\.graph\\.plugin\\.ladspa$" =
+                  "filter-graph/libspa-filter-graph-plugin-ladspa";
+              };
+
               "context.modules" = [
                 {
                   name = "libpipewire-module-filter-chain";
@@ -116,7 +114,7 @@ in
 
                           control = {
                             "Input gain (dB)" = 0.0;
-                            "Limit (dB)" = cfg.limitDb;
+                            "Limit (dB)" = cfg.limit-db;
                             "Release time (s)" = 0.25;
                           };
                         }
@@ -140,7 +138,7 @@ in
                     # picks it as the default sink deterministically instead of
                     # relying on restored state.
                     "capture.props" = {
-                      "node.name" = cfg.sinkName;
+                      "node.name" = "limited_output";
                       "node.description" = "Limited Output";
                       "media.class" = "Audio/Sink";
                       "audio.channels" = 2;
@@ -155,10 +153,10 @@ in
                     # node ever disappears, fail loudly rather than falling back
                     # to some other sink (like the Pi jack).
                     "playback.props" = {
-                      "node.name" = "${cfg.sinkName}_to_pcm5102a";
+                      "node.name" = "limited_output_to_pcm5102a";
                       "node.passive" = true;
                       "node.dont-fallback" = true;
-                      "target.object" = cfg.outputSink;
+                      "target.object" = output-sink-names.${cfg.mode};
                       "audio.channels" = 2;
                       "audio.position" = [
                         "FL"
@@ -180,33 +178,12 @@ in
           ];
         }
 
-        (lib.mkIf cfg.disablePiJack {
-          # The bcm2835 Headphones card is a permanently available "wrong
-          # output". Kill it twice: the driver never loads, and WirePlumber
-          # picks the "off" profile for that card anyway.
-          boot.blacklistedKernelModules = [ "snd_bcm2835" ];
-
-          services.pipewire.wireplumber.extraConfig."52-pi-jack-off" = {
-            "device.profile.priority.rules" = [
-              {
-                matches = [
-                  {
-                    "device.name" = "~alsa_card.*mailbox.*";
-                  }
-                ];
-                actions.update-props.priorities = [ "off" ];
-              }
-            ];
-          };
-        })
-
-        (lib.mkIf (audio.mode == i2s-pcm5102a) {
+        (lib.mkIf (audio.mode == i2s-pcm5102a || audio.mode == i2s-pcm5102a-balatro) {
           # Bring in custom device overlays
           nixpkgs.overlays = [
             (final: prev: {
               raspberrypifw = prev.raspberrypifw.overrideAttrs (old: {
-                nativeBuildInputs =
-                  (old.nativeBuildInputs or [ ]) ++ [ final.buildPackages.dtc ];
+                nativeBuildInputs = (old.nativeBuildInputs or [ ]) ++ [ final.buildPackages.dtc ];
 
                 installPhase = (old.installPhase or "") + ''
                   install -d "$out/share/raspberrypi/boot/overlays"
@@ -227,6 +204,63 @@ in
               pcm5102a = { };
             }
           ];
+        })
+
+        (lib.mkIf (audio.mode == i2s-pcm5102a-balatro) {
+          systemd.services.gpio17-high =
+            let
+              # Python environment with libgpiod bindings
+              gpio-python = pkgs.python3.withPackages (ps: [
+                ps.gpiod
+              ]);
+
+              # Python GPIO control script
+              gpio-script = pkgs.writeText "gpio17-high.py" ''
+                import signal
+                import gpiod
+                from gpiod.line import Direction, Value
+
+                CHIP = "/dev/gpiochip0"
+                GPIO17 = 17
+
+                print("Setting GPIO17 to OUTPUT HIGH")
+
+                # Request GPIO17 as an output, initially HIGH
+                request = gpiod.request_lines(
+                    CHIP,
+                    consumer="gpio17-high",
+                    config={
+                        GPIO17: gpiod.LineSettings(
+                            direction=Direction.OUTPUT,
+                            output_value=Value.ACTIVE
+                        )
+                    },
+                )
+
+                print("GPIO17 is now HIGH")
+
+                # Keep the GPIO request alive.
+                # Releasing it would release control of the GPIO line.
+                try:
+                    while True:
+                        signal.pause()
+                finally:
+                    request.release()
+              '';
+            in
+            {
+              description = "Set Raspberry Pi GPIO17 HIGH";
+
+              wantedBy = [ "multi-user.target" ];
+              after = [ "systemd-udev-settle.service" ];
+
+              serviceConfig = {
+                Type = "simple";
+                ExecStart = "${gpio-python}/bin/python ${gpio-script}";
+                Restart = "on-failure";
+                RestartSec = "2";
+              };
+            };
         })
       ]
     );
