@@ -1,4 +1,4 @@
-{ pkgs, lib, ... }:
+{ ... }:
 {
   hardware.enableRedistributableFirmware = true;
   hardware.graphics.enable = true;
@@ -13,6 +13,7 @@
 
   # These become kernel arguments in extlinux.conf's APPEND line.
   boot.kernelParams = [
+    "console=ttyS0,115200n8"
     "console=ttyAMA0,115200n8"
     "console=tty0"
   ];
@@ -33,18 +34,4 @@
   hardware.raspberry-pi.configtxt.deviceTreeOverlays.all = [
     { disable-bt = { }; }
   ];
-
-  nixretro.video = {
-    enable = true;
-    mode = "PAL-288p50";
-    margin = {
-      left = 60;
-      right = 33;
-    };
-  };
-
-  nixretro.audio = {
-    enable = true;
-    mode = "balatro";
-  };
 }
