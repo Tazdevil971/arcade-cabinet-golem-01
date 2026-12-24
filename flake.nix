@@ -26,11 +26,8 @@
         pegasus-golem = final.callPackage ./pkgs/pegasus.nix { };
         retroarch-golem = final.callPackage ./pkgs/retroarch.nix { };
       };
-      golem-system = let
+      golem-system = nixpkgs.lib.nixosSystem rec {
         system = "aarch64-linux";
-      in
-      nixpkgs.lib.nixosSystem {
-        inherit system;
         specialArgs = { inherit inputs system; };
         modules = [
           {

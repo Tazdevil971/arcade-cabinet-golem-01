@@ -9,6 +9,9 @@
       "input"
     ];
     isNormalUser = true;
+    openssh.authorizedKeys.keys = [
+      "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAII7ukTe+bLt8aP/VMTT2ia9/szOtYTRKSsiSqyi67FgK"
+    ];
   };
 
   environment.systemPackages = with pkgs; [
@@ -22,5 +25,6 @@
     retroarch-free
     config.nixretro.software.internal.emu-snes
     skyscraper
+    ffmpeg
   ];
 }
