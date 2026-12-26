@@ -11,9 +11,9 @@ with lib;
       retroarch-config = { inherit (config.nixretro.video.internal) width height rate; };
     in
     {
-      emu-snes = mkOption {
+      snes-launcher = mkOption {
         type = types.package;
-        default = (pkgs.retroarch-golem.snes retroarch-config);
+        default = (pkgs.retroarch-golem.snes-launcher retroarch-config);
         internal = true;
       };
     };

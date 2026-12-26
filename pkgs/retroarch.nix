@@ -37,7 +37,6 @@ let
       # Avoid unnecessary audio processing
       audio_enable = "true";
 
-      # Audio: PipeWire PulseAudio compatibility
       audio_driver = "pipewire";
       audio_out_rate = "48000";
       audio_sync = "true";
@@ -62,10 +61,13 @@ let
       video_smooth = "false";
 
       video_crop_overscan = "false";
+
+      # Disable annoying error
+      gamemode_enable = "false";
     };
 
   libretro = pkgs.libretro;
 in
 {
-  snes = args: mkRetroArchLauncher "snes" libretro.bsnes (commonConfig args);
+  snes-launcher = args: mkRetroArchLauncher "snes" libretro.bsnes (commonConfig args);
 }

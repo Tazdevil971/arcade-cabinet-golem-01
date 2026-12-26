@@ -1,10 +1,10 @@
 {
   inputs = {
-    # Wait to upgrade, RPI kernel is broken with 26.11 tooling
-    nixpkgs.url = "github:NixOS/nixpkgs/nixos-26.05";
+    nixpkgs.url = "github:NixOS/nixpkgs/nixos-26.11";
+
     utils.url = "github:numtide/flake-utils";
     home-manager = {
-      url = "github:nix-community/home-manager/release-26.05";
+      url = "github:nix-community/home-manager/release-26.11";
       inputs.nixpkgs.follows = "nixpkgs";
     };
     nixos-hardware = {
@@ -22,20 +22,32 @@
       ...
     }@inputs:
     let
-      golem-overlay = final: prev: {
-        pegasus-golem = final.callPackage ./pkgs/pegasus.nix { };
-        retroarch-golem = final.callPackage ./pkgs/retroarch.nix { };
+      golemPkgs = pkgs: {
+        pegasus-golem = pkgs.callPackage ./pkgs/pegasus.nix { };
+        retroarch-golem = pkgs.callPackage ./pkgs/retroarch.nix { };
       };
-      golem-system = nixpkgs.lib.nixosSystem rec {
-        system = "aarch64-linux";
-        specialArgs = { inherit inputs system; };
+      golemSystem = nixpkgs.lib.nixosSystem {
+        specialArgs = { inherit inputs; };
         modules = [
+          (
+            let
+              pkgsCross = import nixpkgs {
+                localSystem = "x86_64-linux";
+                crossSystem = "aarch64-linux";
+              };
+              rpi4-kernel = pkgsCross.callPackage "${nixos-hardware}/raspberry-pi/common/kernel.nix" {
+                rpiVersion = 4;
+              };
+            in
+            {
+              boot.kernelPackages = pkgsCross.linuxPackagesFor rpi4-kernel;
+            }
+          )
           {
             time.timeZone = "Europe/Rome";
             networking.hostName = "golem-01";
-          }
-          {
-            nixpkgs.overlays = [ golem-overlay ];
+            nixpkgs.overlays = [ (final: prev: (golemPkgs final)) ];
+            nixpkgs.system = "aarch64-linux";
           }
           nixos-hardware.nixosModules.raspberry-pi-4
           ./nixretro/nixretro.nix
@@ -43,7 +55,6 @@
           ./modules/networking.nix
           ./modules/raspberry.nix
           ./modules/ssh.nix
-          ./modules/share.nix
           ./modules/pegasus.nix
           ./modules/nix.nix
           ./modules/users.nix
@@ -77,22 +88,22 @@
       };
     in
     {
-      nixosConfigurations.golem-01 = golem-system;
-      overlays.default = golem-overlay;
+      nixosConfigurations.golem-01 = golemSystem;
     }
     // utils.lib.eachDefaultSystem (
       system:
       let
-        golem-pkgs = import nixpkgs {
+        pkgs = import nixpkgs {
           inherit system;
-          overlays = [ golem-overlay ];
         };
       in
       {
+        devShells.default = import ./utils/shell.nix { inherit pkgs; };
+
         packages = {
-          golem-toplevel = golem-system.config.system.build.toplevel;
-          inherit (golem-pkgs) pegasus-golem retroarch-golem;
-        };
+          golem-toplevel = golemSystem.config.system.build.toplevel;
+        }
+        // (golemPkgs pkgs);
       }
     );
 }

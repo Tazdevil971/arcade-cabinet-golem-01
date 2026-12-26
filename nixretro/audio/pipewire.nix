@@ -1,8 +1,7 @@
 { config, lib, ... }:
 with config.nixretro;
 let
-  i2s-pcm5102a = "I2S-PCM5102A";
-  i2s-pcm5102a-balatro = "balatro";
+  consts = import utils/constants.nix;
 
   output-sink-names =
     let
@@ -26,8 +25,8 @@ lib.mkIf (audio.enable) {
 
   services.pipewire = {
     enable = true;
-    # alsa.enable = true;
-    # alsa.support32Bit = true;
+    alsa.enable = true;
+    alsa.support32Bit = true;
     # pulse.enable = true;
 
     socketActivation = false;
@@ -37,7 +36,7 @@ lib.mkIf (audio.enable) {
         {
           matches = [
             {
-              "node.name" = output-sink-names.${audio.output};
+              "node.name" = config.nixretro.audio.internal.output-sink-name;
             }
           ];
 
@@ -49,12 +48,4 @@ lib.mkIf (audio.enable) {
       ];
     };
   };
-
-  # A plain value here has priority 100, so it *replaces* nixos-hardware's
-  # `mkDefault [ "audio=on" ]` (priority 1000). That is intentional: the
-  # onboard jack is disabled below. (Note `mkAfter` would not append --
-  # it only sorts definitions that already survived the priority merge.)
-  hardware.raspberry-pi.configtxt.settings.all.dtparam = [
-    "i2s=on"
-  ];
 }

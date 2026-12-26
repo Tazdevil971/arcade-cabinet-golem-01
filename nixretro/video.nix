@@ -1,13 +1,11 @@
 { lib, ... }:
 with lib;
 let
-  pal-576i50 = "PAL-576i50";
-  pal-288p50 = "PAL-288p50";
-  composite = "composite";
+  consts = import utils/constants.nix;
 in
 {
   imports = [
-    ./video/composite.nix
+    ./video/rpi-composite.nix
   ];
 
   options.nixretro.video = {
@@ -35,38 +33,9 @@ in
 
     output = mkOption {
       type = types.enum [
-        composite
+        consts.rpi-composite
       ];
-      default = composite;
-    };
-
-    composite = {
-      mode = mkOption {
-        type = types.enum [
-          pal-576i50
-          pal-288p50
-        ];
-        default = pal288p50;
-      };
-
-      margin = {
-        left = mkOption {
-          type = types.ints.unsigned;
-          default = 0;
-        };
-        right = mkOption {
-          type = types.ints.unsigned;
-          default = 0;
-        };
-        top = mkOption {
-          type = types.ints.unsigned;
-          default = 0;
-        };
-        bottom = mkOption {
-          type = types.ints.unsigned;
-          default = 0;
-        };
-      };
+      default = consts.rpi-composite;
     };
   };
 }

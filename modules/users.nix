@@ -23,7 +23,7 @@
     jq
     samba
     retroarch-free
-    config.nixretro.software.internal.emu-snes
+    config.nixretro.software.internal.snes-launcher
     skyscraper
     ffmpeg
   ];

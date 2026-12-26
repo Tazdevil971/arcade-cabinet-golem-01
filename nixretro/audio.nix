@@ -4,17 +4,22 @@
 }:
 with lib;
 let
-  i2s-pcm5102a = "I2S-PCM5102A";
-  i2s-pcm5102a-balatro = "balatro";
+  consts = import utils/constants.nix;
 in
 {
   imports = [
-    ./audio/balatro.nix
-    ./audio/i2s-pcm5102a.nix
+    ./audio/rpi-i2s-pcm5102a.nix
     ./audio/pipewire.nix
   ];
 
   options.nixretro.audio = {
+    internal = {
+      output-sink-name = mkOption {
+        type = types.str;
+        internal = true;
+      };
+    };
+
     enable = mkOption {
       type = types.bool;
       default = false;
@@ -22,10 +27,10 @@ in
 
     output = mkOption {
       type = types.enum [
-        i2s-pcm5102a
-        i2s-pcm5102a-balatro
+        consts.rpi-i2s-pcm5102a-generic
+        consts.rpi-i2s-pcm5102a-balatro
       ];
-      default = i2s-pcm5102a;
+      default = consts.rpi-i2s-pcm5102a-generic;
     };
   };
 }
