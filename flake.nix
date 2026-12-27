@@ -3,10 +3,6 @@
     nixpkgs.url = "github:NixOS/nixpkgs/nixos-26.11";
 
     utils.url = "github:numtide/flake-utils";
-    home-manager = {
-      url = "github:nix-community/home-manager/release-26.11";
-      inputs.nixpkgs.follows = "nixpkgs";
-    };
     nixos-hardware = {
       url = "github:NixOS/nixos-hardware";
       inputs.nixpkgs.follows = "nixpkgs";
@@ -52,18 +48,12 @@
           nixos-hardware.nixosModules.raspberry-pi-4
           ./nixretro/nixretro.nix
           ./configuration.nix
-          ./modules/networking.nix
-          ./modules/raspberry.nix
-          ./modules/ssh.nix
-          ./modules/pegasus.nix
-          ./modules/nix.nix
-          ./modules/users.nix
-          home-manager.nixosModules.home-manager
-          {
-            home-manager.useGlobalPkgs = true;
-            home-manager.useUserPackages = true;
-            home-manager.users.davide = ./home/davide.nix;
-          }
+          ./golem-01/networking.nix
+          ./golem-01/raspberry.nix
+          ./golem-01/ssh.nix
+          ./golem-01/pegasus.nix
+          ./golem-01/nix.nix
+          ./golem-01/users.nix
           {
             # This option defines the first version of NixOS you have installed on this particular machine,
             # and is used to maintain compatibility with application data (e.g. databases) created on older NixOS versions.
@@ -99,7 +89,7 @@
         };
       in
       {
-        devShells.default = import ./utils/shell.nix { inherit pkgs; };
+        devShells.default = (import ./utils.nix { inherit pkgs; }).shell;
 
         packages = {
           golem-toplevel = golemSystem.config.system.build.toplevel;
