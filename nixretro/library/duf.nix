@@ -2,7 +2,6 @@
   config,
   pkgs,
   lib,
-  options,
   ...
 }:
 with config.nixretro;
@@ -46,50 +45,34 @@ in
     };
 
     # Generate the environment file before starting Dufs.
-    systemd.services.dufs-env =
-      let
-        # Agenix uses a systemd service when sysusers or userborn
-        # is enabled; otherwise it uses NixOS activation scripts.
-        agenixUsesSystemd =
-          options.systemd ? sysusers
-          && (
-            config.systemd.sysusers.enable || (options.services ? userborn && config.services.userborn.enable)
-          );
-      in
-      {
-        description = "Generate Dufs environment file";
+    systemd.services.nixretro-dufs-env = {
+      description = "Generate Dufs environment file";
 
-        after = lib.optionals agenixUsesSystemd [
-          "agenix-install-secrets.service"
-        ];
-
-        requires = lib.optionals agenixUsesSystemd [
-          "agenix-install-secrets.service"
-        ];
-
-        serviceConfig = {
-          Type = "oneshot";
-          UMask = "0077";
-        };
-
-        script = ''
-          set -euo pipefail
-
-          # Create a private temporary file and atomically replace the target.
-          tmp="$(${pkgs.coreutils}/bin/mktemp /run/dufs.env.XXXXXX)"
-          trap '${pkgs.coreutils}/bin/rm -f "$tmp"' EXIT
-
-          printf 'DUFS_AUTH=%s:%s@/:rw\n' \
-            "${library.user}" \
-            "${secrets.toShellValue library.password}" > "$tmp"
-
-          ${pkgs.coreutils}/bin/chown root:root "$tmp"
-          ${pkgs.coreutils}/bin/chmod 0600 "$tmp"
-          ${pkgs.coreutils}/bin/mv -f "$tmp" /run/dufs.env
-
-          trap - EXIT
-        '';
+      serviceConfig = {
+        Type = "oneshot";
+        UMask = "0077";
       };
+
+      script = ''
+        set -euo pipefail
+
+        password="${secrets.toShellValue library.password}"
+
+        # Create a private temporary file and atomically replace the target.
+        tmp="$(${pkgs.coreutils}/bin/mktemp /run/dufs.env.XXXXXX)"
+        trap '${pkgs.coreutils}/bin/rm -f "$tmp"' EXIT
+
+        printf 'DUFS_AUTH=%s:%s@/:rw\n' \
+          "${library.user}" \
+          "$password" > "$tmp"
+
+        ${pkgs.coreutils}/bin/chown root:root "$tmp"
+        ${pkgs.coreutils}/bin/chmod 0600 "$tmp"
+        ${pkgs.coreutils}/bin/mv -f "$tmp" /run/dufs.env
+
+        trap - EXIT
+      '';
+    };
 
     # Ensure the environment file is generated before Dufs starts.
     systemd.services.dufs = {

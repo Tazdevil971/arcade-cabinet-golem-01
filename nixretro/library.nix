@@ -7,6 +7,7 @@ in
 {
   imports = [
     ./library/duf.nix
+    ./library/samba.nix
   ];
 
   options.nixretro.library = {

@@ -89,6 +89,7 @@
     in
     {
       nixosConfigurations.golem-01 = golemSystem;
+      nixosModules.default = ./nixretro/nixretro.nix;
     }
     // utils.lib.eachDefaultSystem (
       system:
