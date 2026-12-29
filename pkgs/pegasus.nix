@@ -25,7 +25,9 @@ let
     fetchSubmodules = true;
     hash = "sha256-3hxnNSu8a6H/yPWjNh7b2RUyTZmf+qCaDkLWoxlatgM=";
   };
-  pegasus-golem = stdenv.mkDerivation {
+in
+rec {
+  pegasus-frontend = stdenv.mkDerivation {
     pname = "pegasus-frontend";
     version = "0-unstable-3702598";
 
@@ -45,11 +47,11 @@ let
 
     buildInputs = [
       qt5-kms.qtbase
+      qt5-kms.qtgraphicaleffects
+      qt5-kms.qtimageformats
       qt5-kms.qtmultimedia
       qt5-kms.qtsvg
-      qt5-kms.qtgraphicaleffects
       qt5-kms.qtx11extras
-      qt5-kms.qtgamepad
       pkgs.sqlite
       pkgs.SDL2
     ];
@@ -59,6 +61,7 @@ let
       "INSTALL_BINDIR=${placeholder "out"}/bin"
       "INSTALL_ICONDIR=${placeholder "out"}/share/pixmaps"
       "INSTALL_DESKTOPDIR=${placeholder "out"}/share/applications"
+      "USE_SDL_GAMEPAD=1"
     ];
 
     meta = {
@@ -69,12 +72,12 @@ let
       platforms = lib.platforms.linux;
     };
   };
-  pegasus-golem-launcher = pkgs.writeShellScriptBin "pegasus-golem" ''
+
+  pegasus-frontend-kms = pkgs.writeShellScriptBin "pegasus-fe-kms" ''
     #!/usr/bin/env bash
     QT_QPA_PLATFORM=eglfs \
     QT_QPA_EGLFS_INTEGRATION=eglfs_kms \
     QT_QPA_EGLFS_KMS_ATOMIC=1 \
-    exec ${lib.getExe pegasus-golem} "$@"
+    exec ${lib.getExe pegasus-frontend} "$@"
   '';
-in
-pegasus-golem-launcher
+}

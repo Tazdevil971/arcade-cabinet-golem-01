@@ -26,4 +26,16 @@ rec {
   ];
 
   forEach = f: (lib.map f list);
+
+  sources = {
+    all = [
+      "screenscraper"
+      "thegamesdb"
+      "igdb"
+      "mobygames"
+      "openretro"
+    ];
+  };
+
+  sourcesFor = console: (sources.${console} or [ ]) ++ sources.all;
 }

@@ -2,7 +2,7 @@
 with lib;
 with config.nixretro;
 let
-  consts = import ../utils/constants.nix;
+  consts = import ../common/constants.nix;
 in
 {
   options.nixretro.video.composite = {

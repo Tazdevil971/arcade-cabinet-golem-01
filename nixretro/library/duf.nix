@@ -6,7 +6,7 @@
 }:
 with config.nixretro;
 let
-  secrets = import ../utils/secrets.nix { inherit lib; };
+  secrets = import ../common/secrets.nix { inherit lib; };
 in
 {
   options.nixretro.library.dufs = {

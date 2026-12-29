@@ -1,7 +1,7 @@
 { config, lib, ... }:
 with config.nixretro;
 let
-  consts = import utils/constants.nix;
+  consts = import common/constants.nix;
 
   output-sink-names =
     let

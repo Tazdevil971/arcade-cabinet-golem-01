@@ -4,7 +4,7 @@
 }:
 with lib;
 let
-  consts = import utils/constants.nix;
+  consts = import common/constants.nix;
 in
 {
   imports = [

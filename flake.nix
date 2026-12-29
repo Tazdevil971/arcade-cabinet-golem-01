@@ -14,13 +14,15 @@
       nixpkgs,
       utils,
       nixos-hardware,
-      home-manager,
       ...
     }@inputs:
     let
       golemPkgs = pkgs: {
-        pegasus-golem = pkgs.callPackage ./pkgs/pegasus.nix { };
-        retroarch-golem = pkgs.callPackage ./pkgs/retroarch.nix { };
+        golem = {
+          skyscraper-watcher = pkgs.callPackage ./pkgs/skyscraper-watcher.nix { };
+        }
+        // (pkgs.callPackage ./pkgs/pegasus.nix { })
+        // (pkgs.callPackage ./pkgs/retroarch.nix { });
       };
       golemSystem = nixpkgs.lib.nixosSystem {
         specialArgs = { inherit inputs; };
@@ -51,7 +53,6 @@
           ./golem-01/networking.nix
           ./golem-01/raspberry.nix
           ./golem-01/ssh.nix
-          ./golem-01/pegasus.nix
           ./golem-01/nix.nix
           ./golem-01/users.nix
           {

@@ -6,7 +6,7 @@
 }:
 with config.nixretro;
 let
-  consts = import ../utils/constants.nix;
+  consts = import ../common/constants.nix;
 in
 lib.mkMerge [
   (lib.mkIf

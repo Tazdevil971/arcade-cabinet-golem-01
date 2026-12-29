@@ -1,13 +1,14 @@
 { lib, config, ... }:
 with config.nixretro;
 let
-  secrets = import ./utils/secrets.nix { inherit lib; };
-  consoles = import ./utils/consoles.nix { inherit lib; };
+  secrets = import ./common/secrets.nix { inherit lib; };
+  consoles = import ./common/consoles.nix { inherit lib; };
 in
 {
   imports = [
     ./library/duf.nix
     ./library/samba.nix
+    ./library/scraper.nix
   ];
 
   options.nixretro.library = {
@@ -30,6 +31,11 @@ in
       type = lib.types.path;
       default = "/srv/Library";
     };
+
+    gameListPath = lib.mkOption {
+      type = lib.types.path;
+      default = "/var/lib/gamelist";
+    };
   };
 
   config =
@@ -45,10 +51,12 @@ in
       };
 
       systemd.tmpfiles.rules = [
+        "d ${library.gameListPath} 2770 ${user} ${group} - -"
+
         # Create root library, owned by root so nobody can modify it
         "d ${library.path} 0755 root root - -"
         # Then create a subfolder for each console type
       ]
-      ++ (consoles.forEach (console: "d ${library.path}/${console} 0700 ${user} ${group} - -"));
+      ++ (consoles.forEach (console: "d ${library.path}/${console} 2750 ${user} ${group} - -"));
     };
 }

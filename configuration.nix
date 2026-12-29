@@ -21,5 +21,8 @@
 
   nixretro.library = {
     path = "/srv/Library";
+
+    samba.enable = true;
+    scraper.enable = true;
   };
 }

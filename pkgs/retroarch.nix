@@ -1,73 +1,111 @@
 {
   pkgs,
   lib,
+  stdenv,
   ...
 }:
-let
-  mkRetroArchLauncher =
-    name: core: settings:
+{
+  retroarch-bare =
     let
-      # Wrapper settings are appended to RetroArch's configuration.
-      retroarchWrapper = pkgs.retroarch-bare.wrapper {
-        cores = [ ];
-        inherit settings;
+      commitHash = "aa0a99ef61b52032f77675a48362927a64cf0037";
+    in
+    stdenv.mkDerivation {
+      # Unstable RetroArch compiled with SDL3 support
+
+      pname = "retroarch-bare";
+      version = "1.22.2-unstable-${commitHash}";
+
+      src = pkgs.fetchFromGitHub {
+        owner = "libretro";
+        repo = "RetroArch";
+        hash = "sha256-xvH/0Nqq/lMq9eY8vsXqUV5j3gI1eyM7bmS/2isso+M=";
+        rev = commitHash;
       };
 
-      corePath = "${core}${core.libretroCore}/${core.core}_libretro.so";
-    in
-    pkgs.writeShellScriptBin "retroarch-${name}" ''
-      exec "${lib.getExe retroarchWrapper}" \
-        -v \
-        --libretro="${corePath}" \
-        "$@"
-    '';
+      nativeBuildInputs = with pkgs; [
+        pkg-config
+        qt6.wrapQtAppsHook
+        wrapGAppsHook3
+        makeBinaryWrapper
+      ];
 
-  commonConfig =
-    {
-      width,
-      height,
-      rate,
-    }:
-    {
-      # Input
-      input_driver = "null";
-      input_joypad_driver = "udev";
-      desktop_menu_enable = "false";
+      buildInputs = with pkgs; [
+        ffmpeg_7
+        flac
+        freetype
+        libGL
+        libGLU
+        libxml2
+        mbedtls
+        python3
+        qt6.qtbase
+        sdl3
+        spirv-tools
+        zlib
+        vulkan-loader
+        alsa-lib
+        dbus
+        libdrm
+        libpulseaudio
+        libv4l
+        libgbm
+        pipewire
+        udev
+      ];
 
-      # Avoid unnecessary audio processing
-      audio_enable = "true";
+      enableParallelBuilding = true;
 
-      audio_driver = "pipewire";
-      audio_out_rate = "48000";
-      audio_sync = "true";
-      audio_rate_control = "true";
-      audio_latency = "64";
+      configureFlags = [
+        "--disable-update_cores"
+        "--enable-mbedtls"
+        "--enable-zlib"
+        "--enable-sdl3"
+        # https://github.com/libretro/RetroArch/issues/18370
+        # "--disable-builtinflac"
+        "--disable-update_assets"
+        "--disable-update_core_info"
+        "--enable-dbus"
+        "--enable-egl"
+        "--enable-kms"
+      ];
 
-      video_driver = "gl";
-      video_context_driver = "kms-egl";
-      video_fullscreen = "true";
-      video_fullscreen_x = (toString width);
-      video_fullscreen_y = (toString height);
-      video_refresh_rate = (toString rate);
+      postInstall =
+        let
+          libraryPath = lib.makeLibraryPath [ pkgs.vulkan-loader ];
+        in
+        ''
+          wrapProgram $out/bin/retroarch \
+            --prefix LD_LIBRARY_PATH ':' ${libraryPath}
 
-      # Use the entire raster
-      aspect_ratio_index = "20";
-      video_aspect_ratio_auto = "false";
-      video_aspect_ratio = "2.5";
-      video_force_aspect = "true";
+          mkdir -p $out/share/icons/hicolor/scalable
+          mv $out/share/{pixmaps,icons/hicolor/scalable/apps}
+        '';
 
-      # Allow fractional scaling to fill the output
-      video_scale_integer = "false";
-      video_smooth = "false";
+      preFixup = ''
+        rm $out/bin/retroarch-cg2glsl
+        rm $out/share/man/man6/retroarch-cg2glsl.6*
+      '';
 
-      video_crop_overscan = "false";
-
-      # Disable annoying error
-      gamemode_enable = "false";
+      meta = {
+        homepage = "https://libretro.com";
+        description = "Multi-platform emulator frontend for libretro cores";
+        license = lib.licenses.gpl3Plus;
+        platforms = lib.platforms.linux;
+        mainProgram = "retroarch";
+      };
     };
 
-  libretro = pkgs.libretro;
-in
-{
-  snes-launcher = args: mkRetroArchLauncher "snes" libretro.bsnes (commonConfig args);
+  retroarch-joypad-autoconfig =
+    let
+      commitHash = "054056810fc306ab307498511d0c2971cadd7420";
+    in
+    pkgs.retroarch-joypad-autoconfig.overrideAttrs {
+      version = "1.22.0-unstable-${commitHash}";
+      src = pkgs.fetchFromGitHub {
+        owner = "libretro";
+        repo = "retroarch-joypad-autoconfig";
+        hash = "sha256-V+aPhrpY1j3CbDVKAtmeLfKftrIxXwWaiwYFoAQFY5M=";
+        rev = commitHash;
+      };
+    };
 }

@@ -12,11 +12,11 @@ rec {
 
   start-video-send = pkgs.writeShellScriptBin "start-video-send" ''
     exec ssh davide@''${GOLEM_ADDR:-golem-01.local} -- \
-    ffmpeg -- \
+    ffmpeg \
       -f v4l2 \
       -input_format yuyv422 \
       -video_size 480x320 \
-      -framerate 25 \
+      -framerate 10 \
       -i /dev/video0 \
       -an \
       -c:v copy \
@@ -30,7 +30,7 @@ rec {
       -f rawvideo \
       -pixel_format yuyv422 \
       -video_size 480x320 \
-      -framerate 25 \
+      -framerate 10 \
       tcp://''${GOLEM_ADDR:-golem-01.local}:5000
   '';
 

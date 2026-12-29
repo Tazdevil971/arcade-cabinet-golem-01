@@ -7,6 +7,7 @@
       "video"
       "audio"
       "input"
+      "gameshare"
     ];
     isNormalUser = true;
     openssh.authorizedKeys.keys = [
@@ -26,5 +27,6 @@
     config.nixretro.software.internal.snes-launcher
     skyscraper
     ffmpeg
+    golem.pegasus-frontend-kms
   ];
 }

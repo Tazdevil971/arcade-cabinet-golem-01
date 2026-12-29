@@ -1,0 +1,81 @@
+{
+  pkgs,
+  lib,
+  config,
+}:
+let
+  mkRetroArchLauncher =
+    name: core: extraConfig:
+    let
+      config = extraConfig // {
+        assets_directory = "${pkgs.retroarch-assets}/share/retroarch/assets";
+        joypad_autoconfig_dir = "${pkgs.golem.retroarch-joypad-autoconfig}/share/libretro/autoconfig";
+        # libretro_info_path is not required as we load the core directly
+      };
+      configFile = pkgs.writeText "declarative-retroarch.cfg" (
+        lib.generators.toKeyValue {
+          mkKeyValue = lib.generators.mkKeyValueDefault {
+            mkValueString = v: ''"${v}"'';
+          } " = ";
+        } config
+      );
+
+      corePath = "${core}${core.libretroCore}/${core.core}_libretro.so";
+    in
+    pkgs.writeShellScriptBin "retroarch-${name}" ''
+      exec "${lib.getExe pkgs.retroarch-bare}" \
+        -v \
+        --libretro="${corePath}" \
+        --appendconfig="${configFile}" \
+        "$@"
+    '';
+
+  commonConfig = {
+    input_driver = "null";
+    desktop_menu_enable = "false";
+
+    #
+    # Audio config
+    #
+    audio_enable = "true";
+
+    audio_driver = "pipewire";
+    audio_out_rate = "48000";
+    audio_sync = "true";
+    audio_rate_control = "true";
+    audio_latency = "64";
+
+    #
+    # Video config
+    #
+    video_driver = "gl";
+    video_context_driver = "kms-egl";
+    video_fullscreen = "true";
+    video_fullscreen_x = (toString config.nixretro.video.internal.width);
+    video_fullscreen_y = (toString config.nixretro.video.internal.height);
+    video_refresh_rate = (toString config.nixretro.video.internal.rate);
+
+    # Use the entire raster
+    aspect_ratio_index = "20";
+    video_aspect_ratio_auto = "false";
+    video_aspect_ratio = "2.5";
+    video_force_aspect = "true";
+
+    # Allow fractional scaling to fill the output
+    video_scale_integer = "false";
+    video_smooth = "false";
+    video_crop_overscan = "false";
+
+    #
+    # Joypad config
+    #
+    # Use SDL2 for the joypad, so that we can reuse the joypad config across modules
+    input_joypad_driver = "sdl2";
+
+  };
+
+  libretro = pkgs.libretro;
+in
+{
+  snes-launcher = mkRetroArchLauncher "snes" libretro.bsnes commonConfig;
+}
