@@ -28,7 +28,7 @@ in
 
     enable = mkOption {
       type = types.bool;
-      default = false;
+      default = true;
     };
 
     output = mkOption {

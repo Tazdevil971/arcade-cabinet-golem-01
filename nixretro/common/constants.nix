@@ -9,4 +9,7 @@
   # Video composite modes
   pal-576i50 = "PAL-576i50";
   pal-288p50 = "PAL-288p50";
+
+  # Frontend variants
+  fe-pegasus = "pegasus";
 }

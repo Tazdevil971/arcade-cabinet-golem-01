@@ -8,6 +8,7 @@ with lib;
 with config.nixretro;
 let
   consoles = import ../common/consoles.nix { inherit lib; };
+  consts = import ../common/constants.nix;
 in
 {
   options.nixretro.library.scraper = {
@@ -21,9 +22,9 @@ in
       default = "scraper";
     };
 
-    dbPath = mkOption {
-      type = types.path;
-      default = "/var/lib/scraper";
+    group = mkOption {
+      type = types.nonEmptyStr;
+      default = "scraper";
     };
 
     threads = mkOption {
@@ -31,7 +32,7 @@ in
       default = 3;
     };
 
-    settleTimeout = mkOption {
+    settle-timeout = mkOption {
       type = types.float;
       default = 5.0;
     };
@@ -40,43 +41,56 @@ in
   config =
     let
       user = library.scraper.user;
-      group = library.group;
+      group = library.scraper.group;
+      libraryGroup = library.group;
 
-      gameListFolder = library.gameListPath;
-      dbFolder = library.scraper.dbPath;
+      mediaDir = "/var/lib/scraper-media";
 
-      skyscraperConfig = {
-        main = {
-          frontend = "pegasus";
-          threads = library.scraper.threads;
-          inherit gameListFolder;
-        };
-      };
+      skyscraperConfigToFile = config: pkgs.writeText "skyscraper.ini" (generators.toINI { } config);
 
-      skyscraperConfigFile = pkgs.writeText "skyscraper.ini" (generators.toINI { } skyscraperConfig);
-
-      scraperConfig = {
-        settle_timeout = library.scraper.settleTimeout;
-        skyscraper_exe = getExe pkgs.skyscraper;
-        skyscraper_config = skyscraperConfigFile;
-        platforms = mergeAttrsList (
-          consoles.forEach (console: {
-            ${console} = {
-              path = "${config.nixretro.library.path}/${console}";
-              sources = consoles.sourcesFor console;
-              command = getExe config.nixretro.software.internal."${console}-launcher";
+      scraperConfig =
+        if frontend.variant == consts.fe-pegasus then
+          # Scraper config for the pegasus frontend
+          {
+            settle_timeout = library.scraper.settle-timeout;
+            skyscraper_exe = getExe pkgs.skyscraper;
+            skyscraper_config = skyscraperConfigToFile {
+              main = {
+                frontend = "pegasus";
+                threads = library.scraper.threads;
+                mediaFolder = mediaDir;
+              };
             };
-          })
-        );
-      };
+            platforms = mergeAttrsList (
+              consoles.forEach (console: {
+                ${console} =
+                  let
+                    launcher = getExe software.internal."${console}-launcher";
+                  in
+                  {
+                    path = "${library.path}/${console}";
+                    sources = consoles.sourcesFor console;
+                    command = "${launcher} {file.path}";
+                    game_list_path = "${frontend.pegasus.internal.metadata-path}/skyscraper-${console}.metadata.pegasus.txt";
+                  };
+              })
+            );
+          }
+        else
+          abort "Unsupported frontend by the scraper";
 
       scraper = pkgs.golem.skyscraper-watcher.withConfig scraperConfig;
-
     in
     lib.mkIf library.scraper.enable {
+      users.groups.${group} = { };
       users.users.${user} = {
         isSystemUser = true;
         inherit group;
+
+        extraGroups = [
+          # Access to the game library
+          libraryGroup
+        ];
 
         # This is for debugging purposes
         packages = [
@@ -91,16 +105,15 @@ in
         wants = [ "network-online.target" ];
         after = [ "network-online.target" ];
 
-        environment = {
-          # Skyscraper insists on having an home, put it here
-          HOME = dbFolder;
-        };
+        # Skyscraper insists on having an home, point it to the state directory
+        environment.HOME = "/var/lib/scraper";
 
         serviceConfig = {
           User = user;
           Group = group;
 
           StateDirectory = "scraper";
+          StateDirectoryMode = "0700";
 
           ExecStart = getExe scraper;
 
@@ -110,7 +123,8 @@ in
       };
 
       systemd.tmpfiles.rules = [
-        "d ${dbFolder}    0700 ${user} ${group} - -"
+        # Make the media folder accessible to all library allowed users
+        "d ${mediaDir} 2750 ${user} ${libraryGroup} - -"
       ];
     };
 }

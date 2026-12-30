@@ -4,7 +4,6 @@ import logging
 import os
 import subprocess
 from dataclasses import dataclass
-from pathlib import Path
 from threading import Condition
 from time import monotonic
 from typing import TypeAlias
@@ -21,6 +20,7 @@ class Platform:
     path: str
     command: str | None
     sources: list[str]
+    game_list_path: str | None
 
 
 @dataclass
@@ -66,7 +66,20 @@ def skyscraper(*args):
 
 
 def skyscraper_for_platform(platform: str, *args):
-    skyscraper("-i", CONFIG.platforms[platform].path, "-p", platform, *args)
+    extra_args = []
+
+    extra_args.extend(["-i", CONFIG.platforms[platform].path, "-p", platform])
+
+    game_list_path = CONFIG.platforms[platform].game_list_path
+    if game_list_path is not None:
+        (dir, file) = os.path.split(game_list_path)
+
+        if dir != "":
+            extra_args.extend(["-g", dir])
+
+        extra_args.extend(["--gamelistfilename", file])
+
+    skyscraper(*extra_args, *args)
 
 
 def run_scraper(platform: str, file: str | None):

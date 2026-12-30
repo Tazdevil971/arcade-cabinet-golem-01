@@ -29,7 +29,7 @@ in
 rec {
   pegasus-frontend = stdenv.mkDerivation {
     pname = "pegasus-frontend";
-    version = "0-unstable-3702598";
+    version = "0-unstable-3702598cf973c9573645b0ea732abad004427dc3";
 
     inherit src;
 

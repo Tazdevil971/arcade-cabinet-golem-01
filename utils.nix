@@ -16,7 +16,7 @@ rec {
       -f v4l2 \
       -input_format yuyv422 \
       -video_size 480x320 \
-      -framerate 10 \
+      -framerate 25 \
       -i /dev/video0 \
       -an \
       -c:v copy \
@@ -30,7 +30,7 @@ rec {
       -f rawvideo \
       -pixel_format yuyv422 \
       -video_size 480x320 \
-      -framerate 10 \
+      -framerate 25 \
       tcp://''${GOLEM_ADDR:-golem-01.local}:5000
   '';
 

@@ -24,7 +24,6 @@
     jq
     samba
     retroarch-free
-    config.nixretro.software.internal.snes-launcher
     skyscraper
     ffmpeg
     golem.pegasus-frontend-kms

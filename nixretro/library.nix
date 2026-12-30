@@ -28,13 +28,8 @@ in
     };
 
     path = lib.mkOption {
-      type = lib.types.path;
+      type = lib.types.nonEmptyStr;
       default = "/srv/Library";
-    };
-
-    gameListPath = lib.mkOption {
-      type = lib.types.path;
-      default = "/var/lib/gamelist";
     };
   };
 
@@ -51,8 +46,6 @@ in
       };
 
       systemd.tmpfiles.rules = [
-        "d ${library.gameListPath} 2770 ${user} ${group} - -"
-
         # Create root library, owned by root so nobody can modify it
         "d ${library.path} 0755 root root - -"
         # Then create a subfolder for each console type

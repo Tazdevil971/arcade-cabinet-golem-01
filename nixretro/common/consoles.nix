@@ -38,4 +38,6 @@ rec {
   };
 
   sourcesFor = console: (sources.${console} or [ ]) ++ sources.all;
+
+  forEachSource = f: (lib.unique (lib.flatten (lib.attrValues sources)));
 }
