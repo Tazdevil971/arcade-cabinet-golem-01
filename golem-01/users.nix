@@ -26,6 +26,6 @@
     retroarch-free
     skyscraper
     ffmpeg
-    golem.pegasus-frontend-kms
+    nixretro.pegasus-frontend-kms
   ];
 }

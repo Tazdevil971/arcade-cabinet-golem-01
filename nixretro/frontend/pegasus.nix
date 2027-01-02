@@ -4,34 +4,12 @@
   pkgs,
   ...
 }:
-
 let
   cfg = config.nixretro;
 
+  nixretroPkgs = import ../pkgs { inherit pkgs; };
   consts = import ../common/constants.nix;
-  generators = import ../common/generators.nix {
-    inherit lib;
-  };
-
-  user = cfg.frontend.user;
-  group = cfg.frontend.group;
-  libraryGroup = cfg.library.group;
-
-  metadataDir = "/var/lib/pegasus-frontend-metadata";
-
-  pegasusSettings = {
-    # All metadata is supplied by our scraper.
-    providers.es2.enabled = false;
-    providers.gog.enabled = false;
-    providers.launchbox.enabled = false;
-    providers.logiqx.enabled = false;
-    providers.lutris.enabled = false;
-    providers.playnite.enabled = false;
-    providers.skraper.enabled = false;
-    providers.steam.enabled = false;
-  };
-
-  settingsFile = pkgs.writeText "settings.txt" (generators.toPegasusSettings pegasusSettings);
+  mkFrontendService = import ./mk-frontend-service.nix;
 in
 {
   options.nixretro.frontend.pegasus = {
@@ -43,90 +21,84 @@ in
     };
   };
 
-  config = lib.mkIf (cfg.frontend.variant == consts.fe-pegasus) {
+  config =
+    let
+      toPegasusSettings =
+        settings:
+        let
+          valueToString = value: if lib.isBool value then if value then "yes" else "no" else toString value;
 
-    nixretro.frontend.pegasus.internal.metadata-path = metadataDir;
+          flatten =
+            prefix: value:
+            if lib.isAttrs value then
+              lib.concatLists (
+                map (
+                  name:
+                  let
+                    key = if prefix == "" then name else "${prefix}.${name}";
+                  in
+                  flatten key value.${name}
+                ) (lib.attrNames value)
+              )
+            else
+              [ "${prefix}: ${valueToString value}" ];
 
-    users.users.${user} = {
-      extraGroups = [
-        "video"
-        "audio"
-        "input"
-      ];
-      linger = true;
-    };
+          lines = flatten "" settings;
+        in
+        assert lib.isAttrs settings;
+        if lines == [ ] then "" else lib.concatStringsSep "\n" lines + "\n";
 
-    systemd.services.pegasus-frontend = {
-      description = "Pegasus emulator frontend (KMS kiosk)";
+      user = cfg.frontend.user;
+      libraryGroup = cfg.library.group;
 
-      # This is a standalone KMS application, not a desktop-session
-      # application. Start it as part of the normal multi-user boot.
-      wantedBy = [ "multi-user.target" ];
+      metadataDir = "/var/lib/pegasus-fe-metadata";
 
-      environment = {
-        # Pegasus resolves its configuration directory as:
-        # $XDG_CONFIG_HOME/pegasus-frontend/
-        XDG_CONFIG_HOME = "/var/lib";
-        XDG_CACHE_HOME = "/var/cache/pegasus-frontend";
-        XDG_RUNTIME_DIR = "/run/pegasus-frontend";
-
-        # Pipewire config
-        # This is set by a wrapper script
-        # PIPEWIRE_RUNTIME_DIR = ...;
-        # PIPEWIRE_REMOTE = ...;
-
-        # Now set variables that should be used by individual launchers
-        # these get passed down when launchers get spawned
-        RETROARCH_CONFIG_FILE = "/var/lib/pegasus-frontend/retroarch.cfg";
-
-        GAME_CONFIG_HOME = "/var/lib/pegasus-frontend";
-        GAME_CACHE_HOME = "/var/cache/pegasus-frontend";
-        GAME_RUNTIME_DIR = "/run/pegasus-frontend";
+      pegasusSettings = {
+        # All metadata is supplied by our scraper.
+        providers.es2.enabled = false;
+        providers.gog.enabled = false;
+        providers.launchbox.enabled = false;
+        providers.logiqx.enabled = false;
+        providers.lutris.enabled = false;
+        providers.playnite.enabled = false;
+        providers.skraper.enabled = false;
+        providers.steam.enabled = false;
       };
 
-      serviceConfig = {
-        User = user;
-        Group = group;
+      settingsFile = pkgs.writeText "settings.txt" (toPegasusSettings pegasusSettings);
+    in
+    lib.mkIf (cfg.frontend.variant == consts.fe-pegasus) {
 
-        StateDirectory = "pegasus-frontend";
-        StateDirectoryMode = "0700";
+      nixretro.frontend.pegasus.internal.metadata-path = metadataDir;
 
-        CacheDirectory = "pegasus-frontend";
-        CacheDirectoryMode = "0700";
+      systemd.tmpfiles.rules = [
+        # Shared metadata directory. Setgid makes new entries inherit the library group.
+        "d ${metadataDir} 2770 ${user} ${libraryGroup} - -"
+      ];
 
-        RuntimeDirectory = "pegasus-frontend";
-        RuntimeDirectoryMode = "0700";
+      systemd.services.fronted = mkFrontendService {
+        inherit config;
 
-        # Ensure Pegasus' configuration symlinks exist before launch.
-        ExecStartPre = pkgs.writeShellScript "pegasus-frontend-pre" ''
+        description = "Pegasus emulator frontend (KMS kiosk)";
+
+        execPre = ''
+          # Make sure the retroarch config exists
           ${pkgs.coreutils}/bin/touch "$STATE_DIRECTORY/retroarch.cfg"
-          ${pkgs.coreutils}/bin/mkdir "$STATE_DIRECTORY/cache"
-            
+
+          # Symlink metafiles to shared directory
           ${pkgs.coreutils}/bin/ln -sfnT \
             ${metadataDir} "$STATE_DIRECTORY/metafiles"
 
+          # Install declarative settings
           ${pkgs.coreutils}/bin/ln -sfnT \
             ${settingsFile} "$STATE_DIRECTORY/settings.txt"
         '';
 
-        ExecStart = pkgs.writeShellScript "pegasus-frontend-start" ''
-          # Audio needs to be set dynamically, so set it here
-          export PIPEWIRE_RUNTIME_DIR="/run/user/$(${pkgs.coreutils}/bin/id -u)"
-          export PIPEWIRE_REMOTE="pipewire-0"
-            
-          ${lib.getExe pkgs.golem.pegasus-frontend-kms} \
+        exec = ''
+          ${lib.getExe nixretroPkgs.pegasus-frontend-kms} \
             --kiosk \
             --disable-gamepad-autoconfig
         '';
-
-        Restart = "on-failure";
-        RestartSec = "5s";
       };
     };
-
-    systemd.tmpfiles.rules = [
-      # Shared metadata directory. Setgid makes new entries inherit the library group.
-      "d ${metadataDir} 2770 ${user} ${libraryGroup} - -"
-    ];
-  };
 }

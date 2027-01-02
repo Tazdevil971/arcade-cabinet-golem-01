@@ -2,31 +2,30 @@
   lib,
   ...
 }:
-with lib;
 let
-  consts = import common/constants.nix;
+  consts = import ../common/constants.nix;
 in
 {
   imports = [
-    ./audio/rpi-i2s-pcm5102a.nix
-    ./audio/pipewire.nix
+    ./rpi-i2s-pcm5102a.nix
+    ./pipewire.nix
   ];
 
   options.nixretro.audio = {
     internal = {
-      output-sink-name = mkOption {
-        type = types.str;
+      output-sink-name = lib.mkOption {
+        type = lib.types.str;
         internal = true;
       };
     };
 
-    enable = mkOption {
-      type = types.bool;
+    enable = lib.mkOption {
+      type = lib.types.bool;
       default = true;
     };
 
-    output = mkOption {
-      type = types.enum [
+    output = lib.mkOption {
+      type = lib.types.enum [
         consts.rpi-i2s-pcm5102a-generic
         consts.rpi-i2s-pcm5102a-balatro
       ];

@@ -1,13 +1,12 @@
 { config, lib, ... }:
-with lib;
-with config.nixretro;
 let
+  cfg = config.nixretro;
   consts = import ../common/constants.nix;
 in
 {
   options.nixretro.video.composite = {
-    mode = mkOption {
-      type = types.enum [
+    mode = lib.mkOption {
+      type = lib.types.enum [
         consts.pal-576i50
         consts.pal-288p50
       ];
@@ -15,26 +14,26 @@ in
     };
 
     margin = {
-      left = mkOption {
-        type = types.ints.unsigned;
+      left = lib.mkOption {
+        type = lib.types.ints.unsigned;
         default = 0;
       };
-      right = mkOption {
-        type = types.ints.unsigned;
+      right = lib.mkOption {
+        type = lib.types.ints.unsigned;
         default = 0;
       };
-      top = mkOption {
-        type = types.ints.unsigned;
+      top = lib.mkOption {
+        type = lib.types.ints.unsigned;
         default = 0;
       };
-      bottom = mkOption {
-        type = types.ints.unsigned;
+      bottom = lib.mkOption {
+        type = lib.types.ints.unsigned;
         default = 0;
       };
     };
   };
 
-  config = lib.mkIf (video.enable && video.output == consts.rpi-composite) {
+  config = lib.mkIf (cfg.video.enable && cfg.video.output == consts.rpi-composite) {
     hardware.raspberry-pi.configtxt.settings.all = {
       enable_tvout = true;
     };
@@ -49,7 +48,7 @@ in
     ];
 
     boot.kernelParams =
-      with video.composite;
+      with cfg.video.composite;
       let
         videoMode =
           if mode == consts.pal-576i50 then
@@ -71,7 +70,7 @@ in
       ];
 
     nixretro.video.internal =
-      with video.composite;
+      with cfg.video.composite;
       if mode == consts.pal-576i50 then
         {
           width = 720;

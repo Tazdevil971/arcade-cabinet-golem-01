@@ -4,15 +4,26 @@
   pkgs,
   ...
 }:
-with config.nixretro;
 let
+  cfg = config.nixretro;
   consts = import ../common/constants.nix;
 in
 lib.mkMerge [
   (lib.mkIf
-    (audio.output == consts.rpi-i2s-pcm5102a-generic || audio.output == consts.rpi-i2s-pcm5102a-balatro)
+    (
+      cfg.audio.output == consts.rpi-i2s-pcm5102a-generic
+      || cfg.audio.output == consts.rpi-i2s-pcm5102a-balatro
+    )
     {
       # Bring in custom device overlays
+      # Configure the overlay both as a standard overlay, and a rpi fw patch
+      hardware.deviceTree.overlays = [
+        {
+          name = "pcm5102a-overlay";
+          dtsFile = ./rpi-i2s-pcm5102a/pcm5102a.dts;
+        }
+      ];
+
       nixpkgs.overlays = [
         (final: prev: {
           raspberrypifw = prev.raspberrypifw.overrideAttrs (old: {
@@ -45,7 +56,7 @@ lib.mkMerge [
       nixretro.audio.internal.output-sink-name = "alsa_output.platform-sound.stereo-fallback";
     }
   )
-  (lib.mkIf (audio.output == consts.rpi-i2s-pcm5102a-balatro) {
+  (lib.mkIf (cfg.audio.output == consts.rpi-i2s-pcm5102a-balatro) {
     systemd.services.gpio17-high = {
       description = "Set Raspberry Pi GPIO17 HIGH";
 

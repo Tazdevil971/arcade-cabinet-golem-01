@@ -1,11 +1,11 @@
 { ... }:
 {
   imports = [
-    ./audio.nix
-    ./video.nix
-    ./software.nix
-    ./library.nix
-    ./frontend.nix
+    ./audio
+    ./video
+    ./software
+    ./library
+    ./frontend
     ./joypad.nix
   ];
 }

@@ -17,13 +17,6 @@
       ...
     }@inputs:
     let
-      golemPkgs = pkgs: {
-        golem = {
-          skyscraper-watcher = pkgs.callPackage ./pkgs/skyscraper-watcher.nix { };
-        }
-        // (pkgs.callPackage ./pkgs/pegasus.nix { })
-        // (pkgs.callPackage ./pkgs/retroarch.nix { });
-      };
       golemSystem = nixpkgs.lib.nixosSystem {
         specialArgs = { inherit inputs; };
         modules = [
@@ -44,12 +37,13 @@
           {
             time.timeZone = "Europe/Rome";
             networking.hostName = "golem-01";
-            nixpkgs.overlays = [ (final: prev: (golemPkgs final)) ];
             nixpkgs.system = "aarch64-linux";
           }
           nixos-hardware.nixosModules.raspberry-pi-4
           ./nixretro/nixretro.nix
-          ./configuration.nix
+          ./nixretro/overlay.nix
+          ./golem-01/nixretro.nix
+          ./golem-01/hardware.nix
           ./golem-01/networking.nix
           ./golem-01/raspberry.nix
           ./golem-01/ssh.nix
@@ -88,14 +82,17 @@
         pkgs = import nixpkgs {
           inherit system;
         };
+        nixretroPkgs = import ./nixretro/pkgs { inherit pkgs; };
+        utils = import ./utils.nix { inherit pkgs; };
       in
       {
-        devShells.default = (import ./utils.nix { inherit pkgs; }).shell;
+        devShells.default = utils.shell;
 
         packages = {
+          inherit (utils) golem-rebuild-switch;
           golem-toplevel = golemSystem.config.system.build.toplevel;
         }
-        // (golemPkgs pkgs);
+        // nixretroPkgs;
       }
     );
 }

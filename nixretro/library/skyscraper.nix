@@ -4,74 +4,74 @@
   lib,
   ...
 }:
-with lib;
-with config.nixretro;
 let
+  cfg = config.nixretro;
   consoles = import ../common/consoles.nix { inherit lib; };
   consts = import ../common/constants.nix;
+  nixretroPkgs = import ../pkgs { inherit pkgs; };
 in
 {
-  options.nixretro.library.scraper = {
-    enable = mkOption {
-      type = types.bool;
-      default = false;
+  options.nixretro.library.skyscraper = {
+    enable = lib.mkOption {
+      type = lib.types.bool;
+      default = true;
     };
 
-    user = mkOption {
-      type = types.nonEmptyStr;
-      default = "scraper";
+    user = lib.mkOption {
+      type = lib.types.nonEmptyStr;
+      default = "skyscraper";
     };
 
-    group = mkOption {
-      type = types.nonEmptyStr;
-      default = "scraper";
+    group = lib.mkOption {
+      type = lib.types.nonEmptyStr;
+      default = "skyscraper";
     };
 
-    threads = mkOption {
-      type = types.ints.unsigned;
+    threads = lib.mkOption {
+      type = lib.types.ints.unsigned;
       default = 3;
     };
 
-    settle-timeout = mkOption {
-      type = types.float;
+    settle-timeout = lib.mkOption {
+      type = lib.types.float;
       default = 5.0;
     };
   };
 
   config =
     let
-      user = library.scraper.user;
-      group = library.scraper.group;
-      libraryGroup = library.group;
+      user = cfg.library.skyscraper.user;
+      group = cfg.library.skyscraper.group;
+      libraryGroup = cfg.library.group;
 
-      mediaDir = "/var/lib/scraper-media";
+      mediaDir = "/var/lib/skyscraper-media";
 
-      skyscraperConfigToFile = config: pkgs.writeText "skyscraper.ini" (generators.toINI { } config);
+      skyscraperConfigToFile = config: pkgs.writeText "skyscraper.ini" (lib.generators.toINI { } config);
 
       scraperConfig =
-        if frontend.variant == consts.fe-pegasus then
+        if cfg.frontend.variant == consts.fe-pegasus then
           # Scraper config for the pegasus frontend
           {
-            settle_timeout = library.scraper.settle-timeout;
-            skyscraper_exe = getExe pkgs.skyscraper;
+            settle_timeout = cfg.library.skyscraper.settle-timeout;
+            skyscraper_exe = lib.getExe pkgs.skyscraper;
             skyscraper_config = skyscraperConfigToFile {
               main = {
                 frontend = "pegasus";
-                threads = library.scraper.threads;
+                threads = cfg.library.skyscraper.threads;
                 mediaFolder = mediaDir;
               };
             };
-            platforms = mergeAttrsList (
+            platforms = lib.mergeAttrsList (
               consoles.forEach (console: {
                 ${console} =
                   let
-                    launcher = getExe software.internal."${console}-launcher";
+                    launcher = lib.getExe cfg.software.internal."${console}-launcher";
                   in
                   {
-                    path = "${library.path}/${console}";
+                    path = "${cfg.library.path}/${console}";
                     sources = consoles.sourcesFor console;
                     command = "${launcher} {file.path}";
-                    game_list_path = "${frontend.pegasus.internal.metadata-path}/skyscraper-${console}.metadata.pegasus.txt";
+                    game_list_path = "${cfg.frontend.pegasus.internal.metadata-path}/skyscraper-${console}.metadata.pegasus.txt";
                   };
               })
             );
@@ -79,9 +79,9 @@ in
         else
           abort "Unsupported frontend by the scraper";
 
-      scraper = pkgs.golem.skyscraper-watcher.withConfig scraperConfig;
+      scraper = nixretroPkgs.skyscraper-watcher.withConfig scraperConfig;
     in
-    lib.mkIf library.scraper.enable {
+    lib.mkIf cfg.library.skyscraper.enable {
       users.groups.${group} = { };
       users.users.${user} = {
         isSystemUser = true;
@@ -115,7 +115,7 @@ in
           StateDirectory = "scraper";
           StateDirectoryMode = "0700";
 
-          ExecStart = getExe scraper;
+          ExecStart = lib.getExe scraper;
 
           Restart = "on-failure";
           RestartSec = "5s";

@@ -4,12 +4,14 @@
   config,
 }:
 let
+  nixretroPkgs = import ../pkgs { inherit pkgs; };
+
   mkRetroArchLauncher =
     name: core: extraConfig:
     let
       appendConfig = extraConfig // {
         assets_directory = "${pkgs.retroarch-assets}/share/retroarch/assets";
-        joypad_autoconfig_dir = "${pkgs.golem.retroarch-joypad-autoconfig}/share/libretro/autoconfig";
+        joypad_autoconfig_dir = "${nixretroPkgs.retroarch-joypad-autoconfig}/share/libretro/autoconfig";
         # libretro_info_path is not required as we load the core directly
       };
       appendConfigFile = pkgs.writeText "declarative-retroarch.cfg" (
@@ -23,10 +25,6 @@ let
       corePath = "${core}${core.libretroCore}/${core.core}_libretro.so";
     in
     pkgs.writeShellScriptBin "retroarch-${name}" ''
-      export XDG_CONFIG_HOME="''${GAME_CONFIG_HOME:-''${XDG_CONFIG_HOME:-}}"
-      export XDG_CACHE_DIR="''${GAME_CACHE_DIR:-''${XDG_CACHE_DIR:-}}"
-      export XDG_RUNTIME_DIR="''${GAME_RUNTIME_DIR:-''${XDG_RUNTIME_DIR:-}}"
-
       exec "${lib.getExe pkgs.retroarch-bare}" \
         -v \
         --libretro="${corePath}" \
